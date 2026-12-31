@@ -2,6 +2,10 @@
 This is a tool for running Wayland applications on an X server,
 preferably with a compositing manager running.
 
+This is a fork of [fish4terrisa-MSDSM/12to11](https://github.com/fish4terrisa-MSDSM/12to11),
+whose changes are merged here. It is packaged in
+[guix-channel](https://github.com/imasou/guix-channel).
+
 ---
 
 ## Current Status
@@ -149,7 +153,12 @@ use 12to11.
 
 Because many graphic libraries would prefer wayland when both X11 and wayland
 environments are available, only run 12to11 when you need to run any wayland
-specific programs.
+specific programs, or give it a socket that they do not try by default:
+
+```bash
+  12to11 -socket 12to11-0 &
+  WAYLAND_DISPLAY=12to11-0 program
+```
 
 ## Source Code Structure
 
