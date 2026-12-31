@@ -113,7 +113,7 @@ HandleCmdline (Display *dpy, const char *socket, int argc, char **argv)
 	print_usage:
 	  fprintf (stderr,
 		   "usage: %s [-name name] [-class class] [-printsocket]"
-		   " [-x11-cursor] [-xrm resourcestring...]\n",
+		   " [-socket name] [-x11-cursor] [-xrm resourcestring...]\n",
 		   argv[0]);
 	  exit (!strcmp (argv[i], "-help") ? 0 : 1);
 	}
@@ -139,6 +139,9 @@ HandleCmdline (Display *dpy, const char *socket, int argc, char **argv)
 
 	  compositor.app_name = argv[++i];
 	}
+      else if (!strcmp (argv[i], "-socket"))
+	/* The value was already used by FindSocketName.  */
+	++i;
       else if (!strcmp (argv[i], "-xrm"))
 	{
 	  if (i + 1 >= argc)
@@ -168,6 +171,34 @@ HandleCmdline (Display *dpy, const char *socket, int argc, char **argv)
     XrmSetDatabase (dpy, rdb);
 }
 
+static const char *
+FindSocketName (int argc, char **argv)
+{
+  int i;
+
+  for (i = 1; i < argc; ++i)
+    {
+      if (!strcmp (argv[i], "-socket"))
+	{
+	  if (i + 1 >= argc)
+	    {
+	      fprintf (stderr, "%s: option -socket requires a value\n",
+		       argv[0]);
+	      exit (1);
+	    }
+
+	  return argv[i + 1];
+	}
+
+      /* Skip the values of other options.  */
+      if (!strcmp (argv[i], "-class") || !strcmp (argv[i], "-name")
+	  || !strcmp (argv[i], "-xrm"))
+	++i;
+    }
+
+  return NULL;
+}
+
 static void
 XLMain (int argc, char **argv)
 {
@@ -190,16 +221,28 @@ XLMain (int argc, char **argv)
       exit (1);
     }
 
-  socket = wl_display_add_socket_auto (wl_display);
+  socket = FindSocketName (argc, argv);
+
+  if (socket)
+    {
+      if (wl_display_add_socket (wl_display, socket))
+	socket = NULL;
+    }
+  else
+    {
+      socket = wl_display_add_socket_auto (wl_display);
+
+      /* Programs try the first automatic name by default, so tell those
+	 started by D-Bus to prefer X11.  */
+      if (socket)
+	system ("dbus-update-activation-environment --systemd GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb SDL_VIDEODRIVER=x11 WINIT_UNIX_BACKEND=x11 2>/dev/null");
+    }
 
   if (!socket)
     {
       fprintf (stderr, "Unable to add socket to Wayland display\n");
       exit (1);
     }
-
-  /* Try to set it in the dbus activation environment as well */
-  system ("dbus-update-activation-environment --systemd GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb SDL_VIDEODRIVER=x11 WINIT_UNIX_BACKEND=x11 2>/dev/null");
 
   /* Call XGetDefault with some dummy values to have the resource
      database set up.  */

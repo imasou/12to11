@@ -3,7 +3,7 @@
 12to11 - Wayland to X protocol translator
 .SH SYNOPSIS
 .B 12to11
-[\-\fBclass\fP \fIclass\fP] [\-\fBname\fP \fIname\fP] [\-\fBxrm\fP \fIresourcestring\fP...]
+[\-\fBclass\fP \fIclass\fP] [\-\fBname\fP \fIname\fP] [\-\fBsocket\fP \fIname\fP] [\-\fBxrm\fP \fIresourcestring\fP...]
 .SH DESCRIPTION
 .I 12to11
 starts a Wayland compositor on the next available socket;
@@ -36,6 +36,11 @@ after printing the message.
 This option specifies a resource string to be used.  This is
 especially useful for setting resources that do not have separate
 command line options.
+.TP
+.B \-socket \fIname\fP
+This option specifies the name of the Wayland socket.  When not set, the
+next available socket is used, and programs started by D-Bus are told to
+prefer X11.
 .TP
 .B \-printsocket\fP
 This option makes the protocol translator print the name of the
